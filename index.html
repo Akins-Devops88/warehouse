@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoneGuard ERP — Weighbridge Management &amp; Automation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   TOKENS
+========================================================= */
+:root{
+  --charcoal:#181C20;
+  --charcoal-2:#20262C;
+  --steel:#2E3944;
+  --concrete:#EEF0F1;
+  --card:#FFFFFF;
+  --line:#DADFE2;
+  --ink:#1B1F24;
+  --ink-soft:#5B6570;
+  --amber:#E8A33D;
+  --amber-dark:#C9821F;
+  --signal:#2F6690;
+  --good:#2F7D52;
+  --good-bg:#E5F3EB;
+  --warn:#B9791A;
+  --warn-bg:#FBF0DD;
+  --bad:#C0392B;
+  --bad-bg:#FBE7E4;
+  --radius:8px;
+  --font-display:'Barlow Condensed', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--font-body);
+  background:var(--concrete);
+  color:var(--ink);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--amber);color:#181C20;}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;}
+
+/* =========================================================
+   LAYOUT SHELL
+========================================================= */
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
+
+/* ---- Sidebar ---- */
+.sidebar{
+  background:var(--charcoal);
+  color:#C7CDD3;
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  padding:22px 20px 18px;
+  border-bottom:1px solid #2A3138;
+}
+.brand-mark{
+  width:34px;height:34px;flex:none;border-radius:6px;
+  background:linear-gradient(155deg,var(--amber),var(--amber-dark));
+  display:flex;align-items:center;justify-content:center;
+}
+.brand-mark svg{width:20px;height:20px;}
+.brand-text{line-height:1.05;}
+.brand-text .name{
+  font-family:var(--font-display);font-weight:800;font-size:19px;
+  letter-spacing:.5px;color:#fff;text-transform:uppercase;
+}
+.brand-text .sub{font-size:10.5px;color:#8A93A0;letter-spacing:.6px;text-transform:uppercase;}
+
+.nav{padding:14px 10px;flex:1;}
+.nav-group-label{
+  font-family:var(--font-display);font-size:11px;font-weight:600;
+  letter-spacing:1.4px;color:#5D6672;text-transform:uppercase;
+  margin:16px 10px 6px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:11px;
+  padding:9px 12px;border-radius:6px;margin:2px 0;
+  color:#AEB6C0;font-size:13.5px;font-weight:500;
+  border:1px solid transparent;
+}
+.nav-item svg{width:17px;height:17px;flex:none;opacity:.85;}
+.nav-item:hover{background:#232A31;color:#fff;}
+.nav-item.active{
+  background:#262E36;color:#fff;
+  border-color:#3A434D;
+  box-shadow:inset 3px 0 0 var(--amber);
+}
+.nav-badge{
+  margin-left:auto;background:var(--bad);color:#fff;font-size:10px;
+  font-weight:700;padding:1px 6px;border-radius:10px;
+}
+.sidebar-foot{
+  padding:14px 20px;border-top:1px solid #2A3138;
+  font-size:11px;color:#6B7480;
+}
+
+/* ---- Topbar ---- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 26px;background:var(--card);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;
+}
+.topbar h1{
+  font-family:var(--font-display);font-size:22px;font-weight:700;
+  margin:0;text-transform:uppercase;letter-spacing:.4px;
+}
+.topbar .crumb{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+.topbar-right{display:flex;align-items:center;gap:18px;}
+.clock{
+  font-family:var(--font-mono);font-size:13px;color:var(--ink-soft);
+  background:var(--concrete);padding:6px 12px;border-radius:6px;border:1px solid var(--line);
+}
+.user-chip{display:flex;align-items:center;gap:9px;}
+.user-avatar{
+  width:32px;height:32px;border-radius:50%;background:var(--steel);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;
+  font-family:var(--font-display);
+}
+.user-chip .who{line-height:1.15;}
+.user-chip .who b{font-size:12.5px;display:block;}
+.user-chip .who span{font-size:11px;color:var(--ink-soft);}
+
+main{padding:24px 26px 60px;}
+.section{display:none;animation:fadeIn .25s ease;}
+.section.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+/* =========================================================
+   REUSABLE COMPONENTS
+========================================================= */
+.grid{display:grid;gap:16px;}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+@media (max-width:1100px){.grid-4{grid-template-columns:repeat(2,1fr);}.grid-3{grid-template-columns:repeat(2,1fr);}}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.card-head h3{
+  font-family:var(--font-display);font-size:16px;font-weight:700;margin:0;
+  text-transform:uppercase;letter-spacing:.3px;
+}
+.card-head .hint{font-size:11.5px;color:var(--ink-soft);}
+
+.kpi{position:relative;overflow:hidden;}
+.kpi .label{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.6px;font-weight:600;}
+.kpi .value{font-family:var(--font-display);font-size:32px;font-weight:800;margin:4px 0 2px;}
+.kpi .delta{font-size:11.5px;font-weight:600;}
+.kpi .delta.up{color:var(--good);}
+.kpi .delta.down{color:var(--bad);}
+.kpi .icon-badge{
+  position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:8px;
+  background:var(--concrete);display:flex;align-items:center;justify-content:center;
+}
+.kpi .icon-badge svg{width:18px;height:18px;color:var(--amber-dark);}
+
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 16px;border-radius:6px;border:1px solid var(--line);
+  background:var(--card);font-size:13px;font-weight:600;color:var(--ink);
+  white-space:nowrap;
+}
+.btn svg{width:15px;height:15px;}
+.btn:hover{border-color:#C6CCD1;}
+.btn-primary{background:var(--charcoal);border-color:var(--charcoal);color:#fff;}
+.btn-primary:hover{background:#262E36;}
+.btn-amber{background:var(--amber);border-color:var(--amber);color:#241705;}
+.btn-amber:hover{background:var(--amber-dark);}
+.btn-ghost{background:transparent;border-color:transparent;}
+.btn-ghost:hover{background:var(--concrete);}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.btn-danger{color:var(--bad);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+
+.tag{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;
+  text-transform:uppercase;letter-spacing:.3px;
+}
+.tag-good{background:var(--good-bg);color:var(--good);}
+.tag-warn{background:var(--warn-bg);color:var(--warn);}
+.tag-bad{background:var(--bad-bg);color:var(--bad);}
+.tag-neutral{background:var(--concrete);color:var(--ink-soft);}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{
+  text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--ink-soft);font-weight:700;padding:9px 10px;border-bottom:2px solid var(--line);
+  white-space:nowrap;
+}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+tbody tr:hover{background:#FAFAF9;}
+.table-wrap{overflow-x:auto;}
+.mono{font-family:var(--font-mono);}
+.muted{color:var(--ink-soft);}
+.right{text-align:right;}
+.center{text-align:center;}
+
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.toolbar .spacer{flex:1;}
+.search-box{
+  display:flex;align-items:center;gap:8px;background:var(--card);
+  border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-width:220px;
+}
+.search-box svg{width:15px;height:15px;color:var(--ink-soft);}
+.search-box input{border:none;outline:none;font-size:13px;width:100%;background:transparent;}
+select.filter, .field select, .field input, .field textarea{
+  border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;background:var(--card);
+  color:var(--ink);width:100%;
+}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:11.5px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(20,24,28,.55);display:none;
+  align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow-y:auto;
+}
+.modal-backdrop.open{display:flex;}
+.modal{
+  background:var(--card);border-radius:10px;width:100%;max-width:560px;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 22px;border-bottom:1px solid var(--line);
+}
+.modal-head h3{font-family:var(--font-display);font-size:19px;margin:0;text-transform:uppercase;}
+.modal-body{padding:20px 22px;max-height:70vh;overflow-y:auto;}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;}
+.close-x{background:none;border:none;font-size:20px;color:var(--ink-soft);line-height:1;padding:4px;}
+
+.empty{
+  text-align:center;padding:44px 20px;color:var(--ink-soft);
+}
+.empty svg{width:40px;height:40px;margin-bottom:10px;opacity:.4;}
+
+.toast-stack{position:fixed;right:22px;bottom:22px;z-index:80;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  background:var(--charcoal);color:#fff;padding:12px 18px;border-radius:7px;font-size:13px;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);border-left:4px solid var(--amber);
+  animation:slideIn .25s ease;max-width:320px;
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:none;}}
+
+/* ---- Weighbridge signature readout ---- */
+.readout-wrap{
+  background:var(--charcoal);border-radius:10px;padding:20px;color:#fff;
+  display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center;
+}
+@media(max-width:900px){.readout-wrap{grid-template-columns:1fr;}}
+.readout-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.readout-cell{
+  background:#0F1215;border:1px solid #2C333A;border-radius:8px;padding:14px 16px;
+}
+.readout-cell .rlabel{
+  font-size:10.5px;color:#7D8791;text-transform:uppercase;letter-spacing:1.2px;font-weight:600;
+}
+.readout-cell .rvalue{
+  font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--amber);
+  margin-top:6px;letter-spacing:1px;
+}
+.readout-cell.net .rvalue{color:#7FE0A6;}
+.scale-svg{width:100%;height:auto;}
+.status-pulse{
+  display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#8A93A0;
+  text-transform:uppercase;letter-spacing:.5px;font-weight:600;
+}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--good);position:relative;}
+.pulse-dot::after{
+  content:'';position:absolute;inset:-3px;border-radius:50%;border:1px solid var(--good);
+  animation:pulse 1.6s ease-out infinite;
+}
+@keyframes pulse{0%{transform:scale(.6);opacity:1;}100%{transform:scale(1.8);opacity:0;}}
+
+.progress-bar{height:7px;border-radius:4px;background:var(--concrete);overflow:hidden;}
+.progress-bar > span{display:block;height:100%;background:var(--amber);}
+
+.section-title{
+  font-family:var(--font-display);font-size:15px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.4px;color:var(--ink-soft);margin:26px 0 12px;
+}
+.section-title:first-child{margin-top:0;}
+
+.avatar-sm{
+  width:28px;height:28px;border-radius:50%;background:var(--steel);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  font-family:var(--font-display);margin-right:8px;vertical-align:middle;
+}
+
+.print-only{display:none;}
+@media print{
+  .sidebar,.topbar,.toolbar,.btn,.modal-foot{display:none !important;}
+  .print-only{display:block !important;}
+  body{background:#fff;}
+  main{padding:0;}
+}
+.invoice-sheet{background:#fff;padding:10px;}
+.invoice-sheet .inv-head{display:flex;justify-content:space-between;border-bottom:3px solid var(--charcoal);padding-bottom:14px;margin-bottom:18px;}
+.invoice-sheet h2{font-family:var(--font-display);font-size:26px;margin:0;text-transform:uppercase;}
+.invoice-sheet table{margin-top:10px;}
+.invoice-total{font-family:var(--font-display);font-size:20px;font-weight:800;}
+
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-thumb{background:#CBD1D5;border-radius:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#181C20" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17V9l4-3 4 3 4-3v11"/><circle cx="7" cy="20" r="1.4" fill="#181C20"/><circle cx="17" cy="20" r="1.4" fill="#181C20"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="name">StoneGuard</div>
+        <div class="sub">Weighbridge ERP</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-group-label">Overview</div>
+      <div class="nav-item active" data-section="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard
+      </div>
+
+      <div class="nav-group-label">Operations</div>
+      <div class="nav-item" data-section="weighbridge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17h18M5 17V9l4-3 4 3 4-3v11"/><circle cx="7" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>
+        Weighbridge
+        <span class="nav-badge" id="nav-badge-pending">0</span>
+      </div>
+      <div class="nav-item" data-section="inventory">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        Inventory
+      </div>
+
+      <div class="nav-group-label">People</div>
+      <div class="nav-item" data-section="staff">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/><circle cx="17.5" cy="8.5" r="2.4"/><path d="M15.6 13.9c2.9.3 5.4 2.6 5.4 6.1"/></svg>
+        Staff &amp; HR
+      </div>
+
+      <div class="nav-group-label">Finance</div>
+      <div class="nav-item" data-section="billing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        Billing &amp; Invoicing
+      </div>
+
+      <div class="nav-group-label">System</div>
+      <div class="nav-item" data-section="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 000-3l2-1.5-2-3.4-2.3.9a7.7 7.7 0 00-2.6-1.5L14 2h-4l-.5 2.4a7.7 7.7 0 00-2.6 1.5l-2.3-.9-2 3.4L4.6 10a7.6 7.6 0 000 3l-2 1.6 2 3.4 2.3-.9c.8.7 1.7 1.2 2.6 1.5L10 22h4l.5-2.4c1-.3 1.9-.8 2.6-1.5l2.3.9 2-3.4-2-1.6z"/></svg>
+        Settings
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      StoneGuard ERP v1.0<br>Demo build · runs fully client-side
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div>
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Dashboard</h1>
+        <div class="crumb" id="page-crumb">Live overview of plant operations</div>
+      </div>
+      <div class="topbar-right">
+        <div class="clock" id="clock">--:--:--</div>
+        <div class="user-chip">
+          <div class="user-avatar">AM</div>
+          <div class="who"><b>Amaka Momoh</b><span>Plant Administrator</span></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+
+      <!-- ================= DASHBOARD ================= -->
+      <section class="section active" id="sec-dashboard">
+        <div class="grid grid-4" id="kpi-row"></div>
+
+        <div class="section-title">Weighbridge Live Readout</div>
+        <div class="readout-wrap">
+          <div>
+            <div class="status-pulse" style="margin-bottom:10px;"><span class="pulse-dot"></span> Scale online — last sync just now</div>
+            <div class="readout-grid" id="live-readout">
+              <div class="readout-cell"><div class="rlabel">Gross Weight</div><div class="rvalue">-- t</div></div>
+              <div class="readout-cell"><div class="rlabel">Tare Weight</div><div class="rvalue">-- t</div></div>
+              <div class="readout-cell net"><div class="rlabel">Net Weight</div><div class="rvalue">-- t</div></div>
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:#8A93A0;" id="last-vehicle-info">No vehicle weighed yet today.</div>
+          </div>
+          <svg class="scale-svg" viewBox="0 0 260 130" fill="none">
+            <rect x="10" y="95" width="240" height="10" rx="3" fill="#2C333A"/>
+            <rect x="30" y="70" width="200" height="26" rx="4" fill="#3A434D"/>
+            <circle cx="60" cy="105" r="9" fill="#0F1215" stroke="#4A545F" stroke-width="2"/>
+            <circle cx="200" cy="105" r="9" fill="#0F1215" stroke="#4A545F" stroke-width="2"/>
+            <rect x="55" y="45" width="150" height="30" rx="4" fill="#4A545F"/>
+            <rect x="70" y="20" width="120" height="28" rx="3" fill="#E8A33D"/>
+            <circle cx="90" cy="48" r="7" fill="#20262C"/>
+            <circle cx="170" cy="48" r="7" fill="#20262C"/>
+          </svg>
+        </div>
+
+        <div class="grid grid-2" style="margin-top:18px;">
+          <div class="card">
+            <div class="card-head"><h3>Recent Weighments</h3><span class="hint">Latest 6 tickets</span></div>
+            <div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Vehicle</th><th>Product</th><th>Type</th><th>Status</th><th class="right">Net (t)</th></tr></thead><tbody id="dash-weighments"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Inventory Snapshot</h3><span class="hint">Live stock levels</span></div>
+            <div id="dash-inventory"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= WEIGHBRIDGE ================= -->
+      <section class="section" id="sec-weighbridge">
+        <div class="toolbar">
+          <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="wb-search" placeholder="Search vehicle no, ticket, driver…"></div>
+          <select class="filter" id="wb-filter-status" style="width:160px;"><option value="">All statuses</option><option value="Pending">Pending</option><option value="Completed">Completed</option></select>
+          <div class="spacer"></div>
+          <button class="btn btn-amber" onclick="openWeighModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            New Weighment
+          </button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ticket #</th><th>Date/Time</th><th>Vehicle</th><th>Driver</th><th>Customer/Supplier</th><th>Product</th><th>Type</th><th class="right">Gross</th><th class="right">Tare</th><th class="right">Net (t)</th><th>Status</th><th>Operator</th><th></th></tr></thead>
+              <tbody id="wb-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INVENTORY ================= -->
+      <section class="section" id="sec-inventory">
+        <div class="grid grid-3" id="inv-kpis" style="margin-bottom:18px;"></div>
+        <div class="toolbar">
+          <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="inv-search" placeholder="Search product, batch, silo…"></div>
+          <div class="spacer"></div>
+          <button class="btn" onclick="openStockAdjustModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4M6 10l6-6 6 6"/></svg>
+            Adjust Stock
+          </button>
+          <button class="btn btn-amber" onclick="openProductModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            New Product / Batch
+          </button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Product</th><th>Category</th><th>Batch No.</th><th>Warehouse / Silo</th><th class="right">Qty in Stock (t)</th><th class="right">Reorder Level</th><th>Status</th><th class="right">Unit Price (₦/t)</th></tr></thead>
+              <tbody id="inv-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section-title">Recent Stock Movements</div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Product</th><th>Movement</th><th class="right">Qty (t)</th><th>Reference</th><th>Note</th></tr></thead>
+              <tbody id="inv-movements-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= STAFF & HR ================= -->
+      <section class="section" id="sec-staff">
+        <div class="toolbar">
+          <button class="nav-item-tab tab-btn active" data-tab="directory" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:6px;font-weight:600;background:var(--charcoal);color:#fff;font-size:13px;">Directory</button>
+          <button class="nav-item-tab tab-btn" data-tab="attendance" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:6px;font-weight:600;color:var(--ink-soft);font-size:13px;">Attendance</button>
+          <button class="nav-item-tab tab-btn" data-tab="leave" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:6px;font-weight:600;color:var(--ink-soft);font-size:13px;">Leave Requests</button>
+          <button class="nav-item-tab tab-btn" data-tab="payroll" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:6px;font-weight:600;color:var(--ink-soft);font-size:13px;">Payroll</button>
+          <div class="spacer"></div>
+          <button class="btn btn-amber" id="staff-add-btn" onclick="openStaffModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            Add Employee
+          </button>
+        </div>
+
+        <div class="hr-tab" id="tab-directory">
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Employee</th><th>ID</th><th>Department</th><th>Role</th><th>Shift</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+                <tbody id="staff-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="hr-tab" id="tab-attendance" style="display:none;">
+          <div class="toolbar"><button class="btn btn-amber" onclick="clockAllPresent()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Mark Today's Attendance</button></div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Employee</th><th>Department</th><th>Clock In</th><th>Clock Out</th><th>Status</th></tr></thead>
+                <tbody id="attendance-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="hr-tab" id="tab-leave" style="display:none;">
+          <div class="toolbar"><button class="btn btn-amber" onclick="openLeaveModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New Leave Request</button></div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th></th></tr></thead>
+                <tbody id="leave-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="hr-tab" id="tab-payroll" style="display:none;">
+          <div class="toolbar"><span class="hint muted">Monthly payroll — auto-computed from basic salary, allowances &amp; deductions</span><div class="spacer"></div><button class="btn btn-amber" onclick="runPayroll()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Run Payroll for This Month</button></div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Employee</th><th>Department</th><th class="right">Basic (₦)</th><th class="right">Allowances (₦)</th><th class="right">Deductions (₦)</th><th class="right">Net Pay (₦)</th><th>Status</th><th></th></tr></thead>
+                <tbody id="payroll-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BILLING ================= -->
+      <section class="section" id="sec-billing">
+        <div class="grid grid-3" id="bill-kpis" style="margin-bottom:18px;"></div>
+        <div class="toolbar">
+          <button class="nav-item-tab tab-btn active" data-tab2="invoices" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:6px;font-weight:600;background:var(--charcoal);color:#fff;font-size:13px;">Invoices</button>
+          <button class="nav-item-tab tab-btn" data-tab2="customers" style="all:unset;cursor:pointer;padding:8px 14px;border-radius:6px;font-weight:600;color:var(--ink-soft);font-size:13px;">Customers</button>
+          <div class="spacer"></div>
+          <button class="btn" onclick="openCustomerModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/></svg>
+            New Customer
+          </button>
+          <button class="btn btn-amber" onclick="openInvoiceModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            New Invoice
+          </button>
+        </div>
+
+        <div class="bill-tab" id="tab-invoices">
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Invoice #</th><th>Date</th><th>Customer</th><th>Ticket Ref</th><th class="right">Qty (t)</th><th class="right">Amount (₦)</th><th>Status</th><th></th></tr></thead>
+                <tbody id="invoice-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="bill-tab" id="tab-customers" style="display:none;">
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Contact</th><th>Phone</th><th class="right">Total Billed (₦)</th><th class="right">Outstanding (₦)</th></tr></thead>
+                <tbody id="customer-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SETTINGS ================= -->
+      <section class="section" id="sec-settings">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>Company Profile</h3></div>
+            <div class="field"><label>Company Name</label><input id="set-company" value="StoneGuard Cement Warehousing Ltd."></div>
+            <div class="field-row">
+              <div class="field"><label>Plant Location</label><input id="set-location" value="Ibese Depot, Ogun State"></div>
+              <div class="field"><label>Weighbridge Capacity (t)</label><input id="set-capacity" value="80"></div>
+            </div>
+            <button class="btn btn-amber" onclick="saveSettings()">Save Settings</button>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Data Management</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.6;">All data in this demo is stored locally in your browser (localStorage). Nothing is sent to a server. Use the controls below to reset or re-seed demonstration data.</p>
+            <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+              <button class="btn btn-danger" onclick="resetAllData()">Reset All Data</button>
+              <button class="btn" onclick="reseedDemo()">Re-seed Demo Data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<div class="modal-backdrop" id="modal-weigh">
+  <div class="modal">
+    <div class="modal-head"><h3 id="weigh-modal-title">New Weighment</h3><button class="close-x" onclick="closeModal('modal-weigh')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Ticket Type</label>
+        <select id="wm-newOrExisting">
+          <option value="new">Start New Ticket (First Weighment)</option>
+          <option value="existing">Complete Pending Ticket (Second Weighment)</option>
+        </select>
+      </div>
+      <div id="wm-new-fields">
+        <div class="field-row">
+          <div class="field"><label>Vehicle Number</label><input id="wm-vehicle" placeholder="e.g. LAG-482-KJA"></div>
+          <div class="field"><label>Driver Name</label><input id="wm-driver" placeholder="Driver's full name"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Transaction Type</label>
+            <select id="wm-direction"><option value="Outbound">Outbound (Dispatch to Customer)</option><option value="Inbound">Inbound (Raw Material Receipt)</option></select>
+          </div>
+          <div class="field"><label>Product / Material</label><select id="wm-product"></select></div>
+        </div>
+        <div class="field" id="wm-customer-field"><label>Customer</label><select id="wm-customer"></select></div>
+        <div class="field-row">
+          <div class="field"><label id="wm-weight1-label">Tare Weight (t) — empty truck</label><input id="wm-weight1" type="number" step="0.01" placeholder="e.g. 12.40"></div>
+          <div class="field"><label>Weighbridge Operator</label><select id="wm-operator"></select></div>
+        </div>
+      </div>
+      <div id="wm-existing-fields" style="display:none;">
+        <div class="field"><label>Select Pending Ticket</label><select id="wm-pending-ticket"></select></div>
+        <div class="field"><label id="wm-weight2-label">Gross Weight (t) — loaded truck</label><input id="wm-weight2" type="number" step="0.01" placeholder="e.g. 34.80"></div>
+        <div class="card" style="background:var(--concrete);border-style:dashed;" id="wm-preview"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-weigh')">Cancel</button>
+      <button class="btn btn-amber" onclick="submitWeighment()">Save Weighment</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-product">
+  <div class="modal">
+    <div class="modal-head"><h3>New Product / Batch</h3><button class="close-x" onclick="closeModal('modal-product')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Product Name</label><input id="pr-name" placeholder="e.g. OPC 42.5 Grade Cement"></div>
+      <div class="field-row">
+        <div class="field"><label>Category</label><select id="pr-category"><option>Finished Product</option><option>Raw Material</option></select></div>
+        <div class="field"><label>Batch No.</label><input id="pr-batch" placeholder="e.g. BN-2026-014"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Warehouse / Silo</label><input id="pr-location" placeholder="e.g. Silo 3"></div>
+        <div class="field"><label>Opening Qty (t)</label><input id="pr-qty" type="number" step="0.01"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Reorder Level (t)</label><input id="pr-reorder" type="number" step="0.01" value="50"></div>
+        <div class="field"><label>Unit Price (₦/t)</label><input id="pr-price" type="number" step="1" value="85000"></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-product')">Cancel</button><button class="btn btn-amber" onclick="submitProduct()">Add to Inventory</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-adjust">
+  <div class="modal">
+    <div class="modal-head"><h3>Adjust Stock</h3><button class="close-x" onclick="closeModal('modal-adjust')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Product / Batch</label><select id="adj-product"></select></div>
+      <div class="field-row">
+        <div class="field"><label>Adjustment Type</label><select id="adj-type"><option value="add">Add Stock (+)</option><option value="remove">Remove Stock (-)</option></select></div>
+        <div class="field"><label>Quantity (t)</label><input id="adj-qty" type="number" step="0.01"></div>
+      </div>
+      <div class="field"><label>Reason / Note</label><input id="adj-note" placeholder="e.g. Physical count correction"></div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-adjust')">Cancel</button><button class="btn btn-amber" onclick="submitAdjustment()">Apply Adjustment</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-staff">
+  <div class="modal">
+    <div class="modal-head"><h3>Add Employee</h3><button class="close-x" onclick="closeModal('modal-staff')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field"><label>Full Name</label><input id="st-name" placeholder="e.g. Chidi Okafor"></div>
+        <div class="field"><label>Department</label>
+          <select id="st-dept"><option>Operations</option><option>Warehouse</option><option>Security</option><option>Finance</option><option>HR</option><option>Sales</option><option>Administration</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Role / Job Title</label><input id="st-role" placeholder="e.g. Weighbridge Operator"></div>
+        <div class="field"><label>Shift</label><select id="st-shift"><option>Day (7am–7pm)</option><option>Night (7pm–7am)</option><option>General/Admin Hours</option></select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Phone Number</label><input id="st-phone" placeholder="e.g. 0803 000 0000"></div>
+        <div class="field"><label>Basic Monthly Salary (₦)</label><input id="st-salary" type="number" value="120000"></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-staff')">Cancel</button><button class="btn btn-amber" onclick="submitStaff()">Add Employee</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-leave">
+  <div class="modal">
+    <div class="modal-head"><h3>New Leave Request</h3><button class="close-x" onclick="closeModal('modal-leave')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Employee</label><select id="lv-employee"></select></div>
+      <div class="field-row">
+        <div class="field"><label>Leave Type</label><select id="lv-type"><option>Annual</option><option>Sick</option><option>Compassionate</option><option>Unpaid</option></select></div>
+        <div class="field"><label>Days</label><input id="lv-days" type="number" value="2"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>From</label><input id="lv-from" type="date"></div>
+        <div class="field"><label>To</label><input id="lv-to" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-leave')">Cancel</button><button class="btn btn-amber" onclick="submitLeave()">Submit Request</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-customer">
+  <div class="modal">
+    <div class="modal-head"><h3>New Customer</h3><button class="close-x" onclick="closeModal('modal-customer')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Company / Customer Name</label><input id="cu-name" placeholder="e.g. Delta Builders Ltd."></div>
+      <div class="field-row">
+        <div class="field"><label>Contact Person</label><input id="cu-contact" placeholder="e.g. Engr. Tunde Bello"></div>
+        <div class="field"><label>Phone</label><input id="cu-phone" placeholder="e.g. 0812 345 6789"></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-customer')">Cancel</button><button class="btn btn-amber" onclick="submitCustomer()">Add Customer</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-invoice">
+  <div class="modal">
+    <div class="modal-head"><h3>New Invoice</h3><button class="close-x" onclick="closeModal('modal-invoice')">&times;</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Link to Completed Weighment (optional — auto-fills qty)</label><select id="inv-ticket"></select></div>
+      <div class="field"><label>Customer</label><select id="inv-customer"></select></div>
+      <div class="field-row">
+        <div class="field"><label>Quantity (t)</label><input id="inv-qty" type="number" step="0.01"></div>
+        <div class="field"><label>Unit Price (₦/t)</label><input id="inv-price" type="number" step="1" value="85000"></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-invoice')">Cancel</button><button class="btn btn-amber" onclick="submitInvoice()">Generate Invoice</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-invoice-view">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3>Invoice</h3><button class="close-x" onclick="closeModal('modal-invoice-view')">&times;</button></div>
+    <div class="modal-body" id="invoice-view-body"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-invoice-view')">Close</button>
+      <button class="btn btn-amber" onclick="window.print()">Print Invoice</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-ticket-view">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3>Weighbridge Ticket</h3><button class="close-x" onclick="closeModal('modal-ticket-view')">&times;</button></div>
+    <div class="modal-body" id="ticket-view-body"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-ticket-view')">Close</button>
+      <button class="btn btn-amber" onclick="window.print()">Print Ticket</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack"></div>
+
+<script>
+/* =========================================================
+   STATE MANAGEMENT
+========================================================= */
+const STORE_KEY = 'stoneguard_erp_v1';
+
+function seedData(){
+  return {
+    counters:{ ticket:1042, invoice:5031 },
+    settings:{ company:'StoneGuard Cement Warehousing Ltd.', location:'Ibese Depot, Ogun State', capacity:80 },
+    products:[
+      {id:'P1', name:'OPC 42.5 Grade Cement', category:'Finished Product', batch:'BN-2026-041', location:'Silo 1', qty:420, reorder:150, price:92000},
+      {id:'P2', name:'OPC 32.5 Grade Cement', category:'Finished Product', batch:'BN-2026-039', location:'Silo 2', qty:96, reorder:150, price:85000},
+      {id:'P3', name:'Clinker (Raw Material)', category:'Raw Material', batch:'RM-2026-011', location:'Yard A', qty:1250, reorder:400, price:0},
+      {id:'P4', name:'Gypsum (Raw Material)', category:'Raw Material', batch:'RM-2026-007', location:'Yard B', qty:180, reorder:200, price:0},
+      {id:'P5', name:'Fly Ash (Raw Material)', category:'Raw Material', batch:'RM-2026-004', location:'Silo 5', qty:310, reorder:150, price:0},
+    ],
+    movements:[
+      {date:'2026-07-07 09:14', product:'OPC 42.5 Grade Cement', type:'Dispatch (Out)', qty:-28, ref:'TCK-1039', note:'Auto — outbound weighment'},
+      {date:'2026-07-07 11:02', product:'Clinker (Raw Material)', type:'Receipt (In)', qty:32, ref:'TCK-1040', note:'Auto — inbound weighment'},
+      {date:'2026-07-08 15:40', product:'OPC 32.5 Grade Cement', type:'Adjustment', qty:-5, ref:'MANUAL', note:'Physical stock count correction'},
+    ],
+    staff:[
+      {id:'EMP-001', name:'Ifeanyi Uzo', dept:'Operations', role:'Weighbridge Operator', shift:'Day (7am–7pm)', phone:'0803 221 4477', status:'Active', salary:135000},
+      {id:'EMP-002', name:'Bola Adewale', dept:'Operations', role:'Weighbridge Operator', shift:'Night (7pm–7am)', phone:'0806 552 9012', status:'Active', salary:135000},
+      {id:'EMP-003', name:'Grace Effiong', dept:'Warehouse', role:'Warehouse Supervisor', shift:'Day (7am–7pm)', phone:'0701 334 8890', status:'Active', salary:180000},
+      {id:'EMP-004', name:'Musa Danladi', dept:'Security', role:'Security Officer', shift:'Night (7pm–7am)', phone:'0812 660 1123', status:'Active', salary:95000},
+      {id:'EMP-005', name:'Chiamaka Nwosu', dept:'Finance', role:'Accountant', shift:'General/Admin Hours', phone:'0909 774 3320', status:'Active', salary:210000},
+      {id:'EMP-006', name:'Tunde Bakare', dept:'Sales', role:'Sales Executive', shift:'General/Admin Hours', phone:'0817 220 6641', status:'On Leave', salary:160000},
+      {id:'EMP-007', name:'Halima Sadiq', dept:'HR', role:'HR Officer', shift:'General/Admin Hours', phone:'0705 991 4432', status:'Active', salary:175000},
+      {id:'EMP-008', name:'Emeka Obi', dept:'Warehouse', role:'Loader', shift:'Day (7am–7pm)', phone:'0813 004 5567', status:'Active', salary:80000},
+    ],
+    attendance:[
+      {date:'2026-07-08', empId:'EMP-001', name:'Ifeanyi Uzo', dept:'Operations', in:'06:52', out:'19:05', status:'Present'},
+      {date:'2026-07-08', empId:'EMP-002', name:'Bola Adewale', dept:'Operations', in:'19:00', out:'—', status:'Present'},
+      {date:'2026-07-08', empId:'EMP-003', name:'Grace Effiong', dept:'Warehouse', in:'07:10', out:'18:40', status:'Present'},
+      {date:'2026-07-08', empId:'EMP-006', name:'Tunde Bakare', dept:'Sales', in:'—', out:'—', status:'On Leave'},
+    ],
+    leave:[
+      {empId:'EMP-006', name:'Tunde Bakare', type:'Annual', from:'2026-07-05', to:'2026-07-12', days:6, status:'Approved'},
+      {empId:'EMP-008', name:'Emeka Obi', type:'Sick', from:'2026-07-15', to:'2026-07-16', days:2, status:'Pending'},
+    ],
+    payroll:[],
+    customers:[
+      {id:'C1', name:'Delta Builders Ltd.', contact:'Engr. Tunde Bello', phone:'0812 345 6789'},
+      {id:'C2', name:'Horizon Construction Co.', contact:'Mrs. Ngozi Umeh', phone:'0803 998 2211'},
+      {id:'C3', name:'Craneworks Nigeria', contact:'Mr. Femi Alade', phone:'0906 112 4453'},
+    ],
+    invoices:[
+      {id:'INV-5029', date:'2026-07-06', customer:'Delta Builders Ltd.', ticket:'TCK-1038', qty:22.4, price:92000, amount:2060800, status:'Paid'},
+      {id:'INV-5030', date:'2026-07-07', customer:'Horizon Construction Co.', ticket:'TCK-1039', qty:28.0, price:92000, amount:2576000, status:'Sent'},
+    ],
+    vehicles:{},
+    weighments:[
+      {ticket:'TCK-1038', datetime:'2026-07-06 08:22', vehicle:'LAG-482-KJA', driver:'Sunday Ike', party:'Delta Builders Ltd.', product:'OPC 42.5 Grade Cement', direction:'Outbound', tare:12.4, gross:34.8, net:22.4, status:'Completed', operator:'Ifeanyi Uzo'},
+      {ticket:'TCK-1039', datetime:'2026-07-07 09:14', vehicle:'ABJ-116-XY', driver:'Peter Okon', party:'Horizon Construction Co.', product:'OPC 42.5 Grade Cement', direction:'Outbound', tare:13.1, gross:41.1, net:28.0, status:'Completed', operator:'Bola Adewale'},
+      {ticket:'TCK-1040', datetime:'2026-07-07 11:02', vehicle:'KJA-990-LG', driver:'Ahmed Bello', party:'—', product:'Clinker (Raw Material)', direction:'Inbound', tare:33.0, gross:65.0, net:32.0, status:'Completed', operator:'Ifeanyi Uzo'},
+      {ticket:'TCK-1041', datetime:'2026-07-08 14:30', vehicle:'OYO-204-CD', driver:'Grace Ade', party:'Craneworks Nigeria', product:'OPC 32.5 Grade Cement', direction:'Outbound', tare:11.8, gross:null, net:null, status:'Pending', operator:'Ifeanyi Uzo'},
+    ],
+  };
+}
+
+let DB = null;
+
+function loadDB(){
+  const raw = localStorage.getItem(STORE_KEY);
+  if(raw){ try{ DB = JSON.parse(raw); return; }catch(e){} }
+  DB = seedData();
+  saveDB();
+}
+function saveDB(){ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+
+function nextTicket(){ const n = DB.counters.ticket++; saveDB(); return 'TCK-'+n; }
+function nextInvoice(){ const n = DB.counters.invoice++; saveDB(); return 'INV-'+n; }
+
+function fmtMoney(n){ return '₦'+Number(n||0).toLocaleString('en-NG',{maximumFractionDigits:0}); }
+function fmtQty(n){ return Number(n||0).toLocaleString('en-NG',{maximumFractionDigits:2}); }
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function nowStr(){ const d=new Date(); return d.toISOString().slice(0,10)+' '+d.toTimeString().slice(0,5); }
+
+/* =========================================================
+   TOASTS
+========================================================= */
+function toast(msg){
+  const stack = document.getElementById('toast-stack');
+  const el = document.createElement('div');
+  el.className='toast';
+  el.textContent = msg;
+  stack.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+const sectionTitles = {
+  dashboard:['Dashboard','Live overview of plant operations'],
+  weighbridge:['Weighbridge Operations','Manage truck weigh-in / weigh-out tickets'],
+  inventory:['Inventory Management','Track cement stock, batches and raw materials'],
+  staff:['Staff & HR Management','Employee records, attendance, leave and payroll'],
+  billing:['Billing & Invoicing','Generate and track customer invoices'],
+  settings:['Settings','Company profile and data controls'],
+};
+
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    const sec = item.dataset.section;
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.getElementById('sec-'+sec).classList.add('active');
+    document.getElementById('page-title').textContent = sectionTitles[sec][0];
+    document.getElementById('page-crumb').textContent = sectionTitles[sec][1];
+    renderAll();
+  });
+});
+
+/* HR tabs */
+document.querySelectorAll('[data-tab]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('[data-tab]').forEach(b=>{ b.classList.remove('active'); b.style.background='transparent'; b.style.color='var(--ink-soft)'; });
+    btn.classList.add('active'); btn.style.background='var(--charcoal)'; btn.style.color='#fff';
+    document.querySelectorAll('.hr-tab').forEach(t=>t.style.display='none');
+    document.getElementById('tab-'+btn.dataset.tab).style.display='block';
+  });
+});
+/* Billing tabs */
+document.querySelectorAll('[data-tab2]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('[data-tab2]').forEach(b=>{ b.classList.remove('active'); b.style.background='transparent'; b.style.color='var(--ink-soft)'; });
+    btn.classList.add('active'); btn.style.background='var(--charcoal)'; btn.style.color='#fff';
+    document.querySelectorAll('.bill-tab').forEach(t=>t.style.display='none');
+    document.getElementById('tab-'+btn.dataset.tab2).style.display='block';
+  });
+});
+
+/* =========================================================
+   MODAL HELPERS
+========================================================= */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+
+/* =========================================================
+   CLOCK
+========================================================= */
+function tickClock(){
+  const d = new Date();
+  document.getElementById('clock').textContent = d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+'  '+d.toTimeString().slice(0,8);
+}
+setInterval(tickClock,1000); tickClock();
+
+/* =========================================================
+   RENDER: DASHBOARD
+========================================================= */
+function svgIcon(path){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${path}</svg>`; }
+
+function renderDashboard(){
+  const w = DB.weighments;
+  const today = todayStr();
+  const todays = w.filter(x=>x.datetime.startsWith(today));
+  const completedToday = todays.filter(x=>x.status==='Completed');
+  const tonnageToday = completedToday.reduce((s,x)=>s+(x.direction==='Outbound'? (x.net||0):0),0);
+  const revenueToday = DB.invoices.filter(i=>i.date===today).reduce((s,i)=>s+i.amount,0);
+  const activeStaff = DB.staff.filter(s=>s.status==='Active').length;
+  const lowStock = DB.products.filter(p=>p.qty<=p.reorder).length;
+
+  const kpis = [
+    {label:'Trucks Weighed Today', value:todays.length, delta:'+ live count', icon:'<path d="M3 17h18M5 17V9l4-3 4 3 4-3v11"/><circle cx="7" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>'},
+    {label:'Tonnage Dispatched Today', value:fmtQty(tonnageToday)+' t', delta:'Outbound net weight', icon:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>'},
+    {label:'Revenue Billed Today', value:fmtMoney(revenueToday), delta:'From invoices', icon:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8"/>'},
+    {label:'Active Staff / Low Stock', value:activeStaff+' / '+lowStock, delta:lowStock>0?'⚠ items need reorder':'Stock healthy', icon:'<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/>'},
+  ];
+  document.getElementById('kpi-row').innerHTML = kpis.map(k=>`
+    <div class="card kpi">
+      <div class="icon-badge">${svgIcon(k.icon)}</div>
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value}</div>
+      <div class="delta up">${k.delta}</div>
+    </div>`).join('');
+
+  // live readout = most recent completed weighment
+  const completed = w.filter(x=>x.status==='Completed').sort((a,b)=>b.datetime.localeCompare(a.datetime));
+  const last = completed[0];
+  if(last){
+    document.getElementById('live-readout').innerHTML = `
+      <div class="readout-cell"><div class="rlabel">Gross Weight</div><div class="rvalue">${fmtQty(last.gross)} t</div></div>
+      <div class="readout-cell"><div class="rlabel">Tare Weight</div><div class="rvalue">${fmtQty(last.tare)} t</div></div>
+      <div class="readout-cell net"><div class="rlabel">Net Weight</div><div class="rvalue">${fmtQty(last.net)} t</div></div>`;
+    document.getElementById('last-vehicle-info').innerHTML = `Last processed: <b style="color:#fff;">${last.vehicle}</b> · ${last.product} · Ticket ${last.ticket} · ${last.datetime}`;
+  }
+
+  const dashRows = w.slice().sort((a,b)=>b.datetime.localeCompare(a.datetime)).slice(0,6);
+  document.getElementById('dash-weighments').innerHTML = dashRows.map(t=>`
+    <tr>
+      <td class="mono">${t.ticket}</td>
+      <td>${t.vehicle}</td>
+      <td>${t.product}</td>
+      <td>${t.direction}</td>
+      <td>${statusTag(t.status)}</td>
+      <td class="right mono">${t.net!=null?fmtQty(t.net):'—'}</td>
+    </tr>`).join('') || `<tr><td colspan="6" class="empty">No weighments recorded yet.</td></tr>`;
+
+  document.getElementById('dash-inventory').innerHTML = DB.products.map(p=>{
+    const pct = Math.min(100, Math.round((p.qty/(p.reorder*3))*100));
+    const low = p.qty<=p.reorder;
+    return `<div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;">
+        <span>${p.name}</span><span class="mono ${low?'':'muted'}" style="${low?'color:var(--bad);font-weight:700;':''}">${fmtQty(p.qty)} t</span>
+      </div>
+      <div class="progress-bar"><span style="width:${pct}%;background:${low?'var(--bad)':'var(--amber)'};"></span></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('nav-badge-pending').textContent = w.filter(x=>x.status==='Pending').length;
+}
+
+function statusTag(status){
+  if(status==='Completed') return '<span class="tag tag-good">Completed</span>';
+  if(status==='Pending') return '<span class="tag tag-warn">Pending</span>';
+  if(status==='Paid') return '<span class="tag tag-good">Paid</span>';
+  if(status==='Sent') return '<span class="tag tag-warn">Sent</span>';
+  if(status==='Overdue') return '<span class="tag tag-bad">Overdue</span>';
+  if(status==='Approved') return '<span class="tag tag-good">Approved</span>';
+  if(status==='Active') return '<span class="tag tag-good">Active</span>';
+  if(status==='On Leave') return '<span class="tag tag-warn">On Leave</span>';
+  if(status==='Present') return '<span class="tag tag-good">Present</span>';
+  return `<span class="tag tag-neutral">${status}</span>`;
+}
+
+/* =========================================================
+   RENDER: WEIGHBRIDGE
+========================================================= */
+function renderWeighbridge(){
+  const search = (document.getElementById('wb-search').value||'').toLowerCase();
+  const statusFilter = document.getElementById('wb-filter-status').value;
+  let rows = DB.weighments.slice().sort((a,b)=>b.datetime.localeCompare(a.datetime));
+  if(search) rows = rows.filter(r=> (r.vehicle+r.ticket+r.driver+r.product).toLowerCase().includes(search));
+  if(statusFilter) rows = rows.filter(r=>r.status===statusFilter);
+
+  document.getElementById('wb-table-body').innerHTML = rows.map(t=>`
+    <tr>
+      <td class="mono">${t.ticket}</td>
+      <td>${t.datetime}</td>
+      <td><b>${t.vehicle}</b></td>
+      <td>${t.driver}</td>
+      <td>${t.party}</td>
+      <td>${t.product}</td>
+      <td>${t.direction}</td>
+      <td class="right mono">${t.gross!=null?fmtQty(t.gross):'—'}</td>
+      <td class="right mono">${t.tare!=null?fmtQty(t.tare):'—'}</td>
+      <td class="right mono"><b>${t.net!=null?fmtQty(t.net):'—'}</b></td>
+      <td>${statusTag(t.status)}</td>
+      <td>${t.operator}</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="viewTicket('${t.ticket}')">View</button></td>
+    </tr>`).join('') || `<tr><td colspan="13" class="empty">No matching weighments found.</td></tr>`;
+}
+document.getElementById('wb-search').addEventListener('input', renderWeighbridge);
+document.getElementById('wb-filter-status').addEventListener('change', renderWeighbridge);
+
+function populateProductSelect(sel, categoryFilter){
+  const opts = DB.products.filter(p=> !categoryFilter || p.category===categoryFilter);
+  sel.innerHTML = opts.map(p=>`<option value="${p.id}">${p.name} (${p.batch})</option>`).join('');
+}
+function populateOperatorSelect(sel){
+  sel.innerHTML = DB.staff.filter(s=>s.status==='Active').map(s=>`<option>${s.name}</option>`).join('');
+}
+function populateCustomerSelect(sel){
+  sel.innerHTML = '<option value="">— Walk-in / Not applicable —</option>'+DB.customers.map(c=>`<option>${c.name}</option>`).join('');
+}
+
+function openWeighModal(){
+  document.getElementById('weigh-modal-title').textContent='New Weighment';
+  document.getElementById('wm-newOrExisting').value='new';
+  toggleWeighFields();
+  populateProductSelect(document.getElementById('wm-product'));
+  populateOperatorSelect(document.getElementById('wm-operator'));
+  populateCustomerSelect(document.getElementById('wm-customer'));
+  document.getElementById('wm-vehicle').value='';
+  document.getElementById('wm-driver').value='';
+  document.getElementById('wm-weight1').value='';
+  refreshPendingTickets();
+  openModal('modal-weigh');
+}
+document.getElementById('wm-newOrExisting').addEventListener('change', toggleWeighFields);
+document.getElementById('wm-direction').addEventListener('change', ()=>{
+  const dir = document.getElementById('wm-direction').value;
+  document.getElementById('wm-weight1-label').textContent = dir==='Outbound' ? 'Tare Weight (t) — empty truck' : 'Gross Weight (t) — loaded truck';
+  document.getElementById('wm-customer-field').style.display = dir==='Outbound' ? 'block' : 'none';
+  populateProductSelect(document.getElementById('wm-product'), dir==='Outbound'?'Finished Product':'Raw Material');
+});
+function toggleWeighFields(){
+  const mode = document.getElementById('wm-newOrExisting').value;
+  document.getElementById('wm-new-fields').style.display = mode==='new' ? 'block':'none';
+  document.getElementById('wm-existing-fields').style.display = mode==='existing' ? 'block':'none';
+  if(mode==='new') document.getElementById('wm-direction').dispatchEvent(new Event('change'));
+}
+function refreshPendingTickets(){
+  const pend = DB.weighments.filter(t=>t.status==='Pending');
+  const sel = document.getElementById('wm-pending-ticket');
+  sel.innerHTML = pend.map(t=>`<option value="${t.ticket}">${t.ticket} — ${t.vehicle} (${t.product})</option>`).join('') || '<option value="">No pending tickets</option>';
+  sel.onchange = updateWeighPreview;
+  updateWeighPreview();
+}
+function updateWeighPreview(){
+  const ticket = document.getElementById('wm-pending-ticket').value;
+  const t = DB.weighments.find(x=>x.ticket===ticket);
+  const label = document.getElementById('wm-weight2-label');
+  const preview = document.getElementById('wm-preview');
+  if(!t){ preview.innerHTML=''; return; }
+  label.textContent = t.direction==='Outbound' ? 'Gross Weight (t) — loaded truck' : 'Tare Weight (t) — empty truck';
+  preview.innerHTML = `<b>${t.vehicle}</b> · ${t.driver}<br>${t.product} · ${t.direction}<br>First weighment recorded: <span class="mono">${fmtQty(t.tare)} t</span>`;
+}
+
+function submitWeighment(){
+  const mode = document.getElementById('wm-newOrExisting').value;
+  if(mode==='new'){
+    const vehicle = document.getElementById('wm-vehicle').value.trim();
+    const driver = document.getElementById('wm-driver').value.trim();
+    const direction = document.getElementById('wm-direction').value;
+    const productId = document.getElementById('wm-product').value;
+    const product = DB.products.find(p=>p.id===productId);
+    const customer = document.getElementById('wm-customer').value;
+    const w1 = parseFloat(document.getElementById('wm-weight1').value);
+    const operator = document.getElementById('wm-operator').value;
+    if(!vehicle || !driver || !product || isNaN(w1)){ toast('Please complete all required fields.'); return; }
+    const ticket = nextTicket();
+    const rec = {
+      ticket, datetime: nowStr(), vehicle, driver,
+      party: direction==='Outbound' ? (customer||'Walk-in Customer') : '—',
+      product: product.name, direction,
+      tare: direction==='Outbound' ? w1 : null,
+      gross: direction==='Inbound' ? w1 : null,
+      net: null, status:'Pending', operator: operator||'Unassigned',
+      productId: product.id
+    };
+    DB.weighments.push(rec);
+    saveDB();
+    toast('Ticket '+ticket+' created — pending second weighment.');
+    closeModal('modal-weigh');
+    renderAll();
+  } else {
+    const ticket = document.getElementById('wm-pending-ticket').value;
+    const t = DB.weighments.find(x=>x.ticket===ticket);
+    const w2 = parseFloat(document.getElementById('wm-weight2').value);
+    if(!t || isNaN(w2)){ toast('Select a ticket and enter the second weight.'); return; }
+    if(t.direction==='Outbound'){ t.gross = w2; } else { t.tare = w2; }
+    t.net = Math.round(((t.gross - t.tare))*100)/100;
+    t.status='Completed';
+    saveDB();
+
+    // Automation: update inventory
+    const product = DB.products.find(p=>p.name===t.product);
+    if(product){
+      if(t.direction==='Outbound'){
+        product.qty = Math.max(0, Math.round((product.qty - t.net)*100)/100);
+        DB.movements.unshift({date:t.datetime, product:product.name, type:'Dispatch (Out)', qty:-t.net, ref:t.ticket, note:'Auto — outbound weighment'});
+      } else {
+        product.qty = Math.round((product.qty + t.net)*100)/100;
+        DB.movements.unshift({date:t.datetime, product:product.name, type:'Receipt (In)', qty:t.net, ref:t.ticket, note:'Auto — inbound weighment'});
+      }
+    }
+    // Automation: auto-generate invoice for outbound dispatches to a named customer
+    if(t.direction==='Outbound' && t.party && t.party!=='Walk-in Customer'){
+      const price = product ? product.price : 85000;
+      const inv = {
+        id: nextInvoice(), date: todayStr(), customer: t.party, ticket: t.ticket,
+        qty: t.net, price, amount: Math.round(t.net*price), status:'Sent'
+      };
+      DB.invoices.push(inv);
+    }
+    saveDB();
+    toast('Ticket '+ticket+' completed — inventory and billing updated automatically.');
+    closeModal('modal-weigh');
+    renderAll();
+  }
+}
+
+function viewTicket(ticketId){
+  const t = DB.weighments.find(x=>x.ticket===ticketId);
+  if(!t) return;
+  document.getElementById('ticket-view-body').innerHTML = `
+    <div class="invoice-sheet">
+      <div class="inv-head"><div><h2>Weighbridge Ticket</h2><div class="muted">${DB.settings.company}</div></div><div class="right"><div class="mono" style="font-size:18px;font-weight:700;">${t.ticket}</div><div class="muted">${t.datetime}</div></div></div>
+      <table>
+        <tr><td class="muted">Vehicle No.</td><td><b>${t.vehicle}</b></td><td class="muted">Driver</td><td><b>${t.driver}</b></td></tr>
+        <tr><td class="muted">Product</td><td><b>${t.product}</b></td><td class="muted">Direction</td><td><b>${t.direction}</b></td></tr>
+        <tr><td class="muted">Customer/Supplier</td><td colspan="3"><b>${t.party}</b></td></tr>
+      </table>
+      <div class="readout-grid" style="margin-top:16px;">
+        <div class="readout-cell" style="background:var(--concrete);border-color:var(--line);"><div class="rlabel" style="color:var(--ink-soft);">Gross</div><div class="rvalue" style="color:var(--ink);">${t.gross!=null?fmtQty(t.gross):'—'} t</div></div>
+        <div class="readout-cell" style="background:var(--concrete);border-color:var(--line);"><div class="rlabel" style="color:var(--ink-soft);">Tare</div><div class="rvalue" style="color:var(--ink);">${t.tare!=null?fmtQty(t.tare):'—'} t</div></div>
+        <div class="readout-cell net" style="background:var(--concrete);border-color:var(--line);"><div class="rlabel" style="color:var(--ink-soft);">Net</div><div class="rvalue" style="color:var(--good);">${t.net!=null?fmtQty(t.net):'—'} t</div></div>
+      </div>
+      <div style="margin-top:14px;">Status: ${statusTag(t.status)} &nbsp; Operator: <b>${t.operator}</b></div>
+    </div>`;
+  openModal('modal-ticket-view');
+}
+
+/* =========================================================
+   RENDER: INVENTORY
+========================================================= */
+function renderInventory(){
+  const totalFinished = DB.products.filter(p=>p.category==='Finished Product').reduce((s,p)=>s+p.qty,0);
+  const totalRaw = DB.products.filter(p=>p.category==='Raw Material').reduce((s,p)=>s+p.qty,0);
+  const lowStock = DB.products.filter(p=>p.qty<=p.reorder).length;
+  document.getElementById('inv-kpis').innerHTML = `
+    <div class="card kpi"><div class="label">Finished Product Stock</div><div class="value">${fmtQty(totalFinished)} t</div><div class="delta up">Cement ready for dispatch</div></div>
+    <div class="card kpi"><div class="label">Raw Material Stock</div><div class="value">${fmtQty(totalRaw)} t</div><div class="delta up">Clinker, gypsum, fly ash</div></div>
+    <div class="card kpi"><div class="label">Items Below Reorder Level</div><div class="value">${lowStock}</div><div class="delta ${lowStock>0?'down':'up'}">${lowStock>0?'Needs restocking':'All healthy'}</div></div>`;
+
+  const search = (document.getElementById('inv-search').value||'').toLowerCase();
+  let rows = DB.products.slice();
+  if(search) rows = rows.filter(p=>(p.name+p.batch+p.location).toLowerCase().includes(search));
+
+  document.getElementById('inv-table-body').innerHTML = rows.map(p=>{
+    const low = p.qty<=p.reorder;
+    return `<tr>
+      <td><b>${p.name}</b></td>
+      <td>${p.category}</td>
+      <td class="mono">${p.batch}</td>
+      <td>${p.location}</td>
+      <td class="right mono" style="${low?'color:var(--bad);font-weight:700;':''}">${fmtQty(p.qty)}</td>
+      <td class="right mono muted">${fmtQty(p.reorder)}</td>
+      <td>${low?'<span class="tag tag-bad">Reorder Now</span>':'<span class="tag tag-good">In Stock</span>'}</td>
+      <td class="right mono">${p.price?fmtMoney(p.price):'—'}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" class="empty">No products found.</td></tr>`;
+
+  document.getElementById('inv-movements-body').innerHTML = DB.movements.slice(0,10).map(m=>`
+    <tr>
+      <td>${m.date}</td>
+      <td>${m.product}</td>
+      <td>${m.type}</td>
+      <td class="right mono" style="color:${m.qty<0?'var(--bad)':'var(--good)'};">${m.qty>0?'+':''}${fmtQty(m.qty)}</td>
+      <td class="mono">${m.ref}</td>
+      <td class="muted">${m.note}</td>
+    </tr>`).join('') || `<tr><td colspan="6" class="empty">No stock movements yet.</td></tr>`;
+}
+document.getElementById('inv-search').addEventListener('input', renderInventory);
+
+function openProductModal(){
+  document.getElementById('pr-name').value='';
+  document.getElementById('pr-batch').value='';
+  document.getElementById('pr-location').value='';
+  document.getElementById('pr-qty').value='';
+  document.getElementById('pr-reorder').value='50';
+  document.getElementById('pr-price').value='85000';
+  openModal('modal-product');
+}
+function submitProduct(){
+  const name = document.getElementById('pr-name').value.trim();
+  if(!name){ toast('Please enter a product name.'); return; }
+  const p = {
+    id:'P'+(DB.products.length+1)+'-'+Date.now(),
+    name, category: document.getElementById('pr-category').value,
+    batch: document.getElementById('pr-batch').value||'—',
+    location: document.getElementById('pr-location').value||'—',
+    qty: parseFloat(document.getElementById('pr-qty').value)||0,
+    reorder: parseFloat(document.getElementById('pr-reorder').value)||0,
+    price: parseFloat(document.getElementById('pr-price').value)||0,
+  };
+  DB.products.push(p); saveDB();
+  toast('Product added to inventory.');
+  closeModal('modal-product'); renderAll();
+}
+
+function openStockAdjustModal(){
+  const sel = document.getElementById('adj-product');
+  sel.innerHTML = DB.products.map(p=>`<option value="${p.id}">${p.name} (${p.batch})</option>`).join('');
+  document.getElementById('adj-qty').value='';
+  document.getElementById('adj-note').value='';
+  openModal('modal-adjust');
+}
+function submitAdjustment(){
+  const id = document.getElementById('adj-product').value;
+  const type = document.getElementById('adj-type').value;
+  const qty = parseFloat(document.getElementById('adj-qty').value);
+  const note = document.getElementById('adj-note').value || 'Manual adjustment';
+  const p = DB.products.find(x=>x.id===id);
+  if(!p || isNaN(qty) || qty<=0){ toast('Enter a valid quantity.'); return; }
+  const delta = type==='add' ? qty : -qty;
+  p.qty = Math.max(0, Math.round((p.qty+delta)*100)/100);
+  DB.movements.unshift({date:nowStr(), product:p.name, type:'Adjustment', qty:delta, ref:'MANUAL', note});
+  saveDB();
+  toast('Stock adjustment applied.');
+  closeModal('modal-adjust'); renderAll();
+}
+
+/* =========================================================
+   RENDER: STAFF & HR
+========================================================= */
+function renderStaff(){
+  document.getElementById('staff-table-body').innerHTML = DB.staff.map(s=>`
+    <tr>
+      <td><span class="avatar-sm">${initials(s.name)}</span>${s.name}</td>
+      <td class="mono">${s.id}</td>
+      <td>${s.dept}</td>
+      <td>${s.role}</td>
+      <td>${s.shift}</td>
+      <td>${s.phone}</td>
+      <td>${statusTag(s.status)}</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="toggleStaffStatus('${s.id}')">${s.status==='Active'?'Set On Leave':'Set Active'}</button></td>
+    </tr>`).join('') || `<tr><td colspan="8" class="empty">No employees yet.</td></tr>`;
+
+  document.getElementById('attendance-table-body').innerHTML = DB.attendance.slice().reverse().map(a=>`
+    <tr><td>${a.date}</td><td>${a.name}</td><td>${a.dept}</td><td class="mono">${a.in}</td><td class="mono">${a.out}</td><td>${statusTag(a.status)}</td></tr>
+  `).join('') || `<tr><td colspan="6" class="empty">No attendance logged yet.</td></tr>`;
+
+  document.getElementById('leave-table-body').innerHTML = DB.leave.map((l,idx)=>`
+    <tr>
+      <td>${l.name}</td><td>${l.type}</td><td>${l.from}</td><td>${l.to}</td><td class="center">${l.days}</td><td>${statusTag(l.status)}</td>
+      <td>${l.status==='Pending' ? `<button class="btn btn-sm btn-amber" onclick="approveLeave(${idx})">Approve</button>` : ''}</td>
+    </tr>`).join('') || `<tr><td colspan="7" class="empty">No leave requests.</td></tr>`;
+
+  document.getElementById('payroll-table-body').innerHTML = (DB.payroll.length? DB.payroll : DB.staff.map(s=>({
+      empId:s.id, name:s.name, dept:s.dept, basic:s.salary, allowances:Math.round(s.salary*0.15), deductions:Math.round(s.salary*0.075), net: s.salary+Math.round(s.salary*0.15)-Math.round(s.salary*0.075), status:'Not Run'
+    }))).map(p=>`
+    <tr>
+      <td>${p.name}</td><td>${p.dept}</td>
+      <td class="right mono">${fmtMoney(p.basic)}</td>
+      <td class="right mono" style="color:var(--good);">+${fmtMoney(p.allowances)}</td>
+      <td class="right mono" style="color:var(--bad);">-${fmtMoney(p.deductions)}</td>
+      <td class="right mono"><b>${fmtMoney(p.net)}</b></td>
+      <td>${p.status==='Paid'?'<span class="tag tag-good">Paid</span>':'<span class="tag tag-neutral">Not Run</span>'}</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="viewPayslip('${p.empId}')">Payslip</button></td>
+    </tr>`).join('');
+}
+function initials(name){ return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+
+function toggleStaffStatus(id){
+  const s = DB.staff.find(x=>x.id===id);
+  s.status = s.status==='Active' ? 'On Leave' : 'Active';
+  saveDB(); renderAll();
+}
+
+function openStaffModal(){
+  ['st-name','st-role','st-phone'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('st-salary').value='120000';
+  openModal('modal-staff');
+}
+function submitStaff(){
+  const name = document.getElementById('st-name').value.trim();
+  if(!name){ toast('Please enter the employee name.'); return; }
+  const id = 'EMP-'+String(DB.staff.length+1).padStart(3,'0');
+  DB.staff.push({
+    id, name, dept: document.getElementById('st-dept').value,
+    role: document.getElementById('st-role').value || 'Staff',
+    shift: document.getElementById('st-shift').value,
+    phone: document.getElementById('st-phone').value || '—',
+    status:'Active', salary: parseFloat(document.getElementById('st-salary').value)||100000
+  });
+  saveDB(); toast('Employee added.'); closeModal('modal-staff'); renderAll();
+}
+
+function clockAllPresent(){
+  const today = todayStr();
+  DB.staff.filter(s=>s.status==='Active').forEach(s=>{
+    if(!DB.attendance.find(a=>a.date===today && a.empId===s.id)){
+      DB.attendance.push({date:today, empId:s.id, name:s.name, dept:s.dept, in:new Date().toTimeString().slice(0,5), out:'—', status:'Present'});
+    }
+  });
+  saveDB(); toast("Today's attendance marked for active staff."); renderAll();
+}
+
+function openLeaveModal(){
+  const sel = document.getElementById('lv-employee');
+  sel.innerHTML = DB.staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  document.getElementById('lv-days').value=2;
+  document.getElementById('lv-from').value=''; document.getElementById('lv-to').value='';
+  openModal('modal-leave');
+}
+function submitLeave(){
+  const empId = document.getElementById('lv-employee').value;
+  const s = DB.staff.find(x=>x.id===empId);
+  DB.leave.push({
+    empId, name:s.name, type:document.getElementById('lv-type').value,
+    from:document.getElementById('lv-from').value, to:document.getElementById('lv-to').value,
+    days:parseInt(document.getElementById('lv-days').value)||1, status:'Pending'
+  });
+  saveDB(); toast('Leave request submitted.'); closeModal('modal-leave'); renderAll();
+}
+function approveLeave(idx){ DB.leave[idx].status='Approved'; saveDB(); renderAll(); toast('Leave approved.'); }
+
+function runPayroll(){
+  DB.payroll = DB.staff.map(s=>({
+    empId:s.id, name:s.name, dept:s.dept, basic:s.salary,
+    allowances: Math.round(s.salary*0.15), deductions: Math.round(s.salary*0.075),
+    net: s.salary + Math.round(s.salary*0.15) - Math.round(s.salary*0.075), status:'Paid'
+  }));
+  saveDB(); toast('Payroll run completed for '+DB.staff.length+' employees.'); renderAll();
+}
+function viewPayslip(empId){
+  const p = (DB.payroll.length?DB.payroll:[]).find(x=>x.empId===empId) || (()=>{
+    const s = DB.staff.find(x=>x.id===empId);
+    return {empId:s.id,name:s.name,dept:s.dept,basic:s.salary,allowances:Math.round(s.salary*0.15),deductions:Math.round(s.salary*0.075),net:s.salary+Math.round(s.salary*0.15)-Math.round(s.salary*0.075),status:'Not Run'};
+  })();
+  toast('Payslip — '+p.name+': Net Pay '+fmtMoney(p.net));
+}
+
+/* =========================================================
+   RENDER: BILLING
+========================================================= */
+function renderBilling(){
+  const totalBilled = DB.invoices.reduce((s,i)=>s+i.amount,0);
+  const outstanding = DB.invoices.filter(i=>i.status!=='Paid').reduce((s,i)=>s+i.amount,0);
+  const paidCount = DB.invoices.filter(i=>i.status==='Paid').length;
+  document.getElementById('bill-kpis').innerHTML = `
+    <div class="card kpi"><div class="label">Total Billed</div><div class="value">${fmtMoney(totalBilled)}</div><div class="delta up">${DB.invoices.length} invoices</div></div>
+    <div class="card kpi"><div class="label">Outstanding Balance</div><div class="value">${fmtMoney(outstanding)}</div><div class="delta down">Awaiting payment</div></div>
+    <div class="card kpi"><div class="label">Invoices Paid</div><div class="value">${paidCount}/${DB.invoices.length}</div><div class="delta up">Collection progress</div></div>`;
+
+  document.getElementById('invoice-table-body').innerHTML = DB.invoices.slice().reverse().map(i=>`
+    <tr>
+      <td class="mono">${i.id}</td><td>${i.date}</td><td>${i.customer}</td><td class="mono">${i.ticket||'—'}</td>
+      <td class="right mono">${fmtQty(i.qty)}</td><td class="right mono">${fmtMoney(i.amount)}</td>
+      <td>${statusTag(i.status)}</td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-sm btn-ghost" onclick="viewInvoice('${i.id}')">View</button>
+        ${i.status!=='Paid'?`<button class="btn btn-sm btn-amber" onclick="markInvoicePaid('${i.id}')">Mark Paid</button>`:''}
+      </td>
+    </tr>`).join('') || `<tr><td colspan="8" class="empty">No invoices yet.</td></tr>`;
+
+  document.getElementById('customer-table-body').innerHTML = DB.customers.map(c=>{
+    const invs = DB.invoices.filter(i=>i.customer===c.name);
+    const billed = invs.reduce((s,i)=>s+i.amount,0);
+    const out = invs.filter(i=>i.status!=='Paid').reduce((s,i)=>s+i.amount,0);
+    return `<tr><td><b>${c.name}</b></td><td>${c.contact}</td><td>${c.phone}</td><td class="right mono">${fmtMoney(billed)}</td><td class="right mono" style="${out>0?'color:var(--bad);font-weight:700;':''}">${fmtMoney(out)}</td></tr>`;
+  }).join('') || `<tr><td colspan="5" class="empty">No customers yet.</td></tr>`;
+}
+
+function markInvoicePaid(id){
+  const inv = DB.invoices.find(i=>i.id===id);
+  inv.status='Paid'; saveDB(); renderAll(); toast(id+' marked as paid.');
+}
+
+function openCustomerModal(){
+  ['cu-name','cu-contact','cu-phone'].forEach(id=>document.getElementById(id).value='');
+  openModal('modal-customer');
+}
+function submitCustomer(){
+  const name = document.getElementById('cu-name').value.trim();
+  if(!name){ toast('Enter a customer name.'); return; }
+  DB.customers.push({id:'C'+(DB.customers.length+1), name, contact:document.getElementById('cu-contact').value||'—', phone:document.getElementById('cu-phone').value||'—'});
+  saveDB(); toast('Customer added.'); closeModal('modal-customer'); renderAll();
+}
+
+function openInvoiceModal(){
+  const tsel = document.getElementById('inv-ticket');
+  const completedOutbound = DB.weighments.filter(t=>t.status==='Completed' && t.direction==='Outbound');
+  tsel.innerHTML = '<option value="">— None, enter manually —</option>'+completedOutbound.map(t=>`<option value="${t.ticket}">${t.ticket} — ${t.vehicle} (${fmtQty(t.net)} t)</option>`).join('');
+  tsel.onchange = ()=>{
+    const t = DB.weighments.find(x=>x.ticket===tsel.value);
+    if(t){
+      document.getElementById('inv-qty').value = t.net;
+      const custSel = document.getElementById('inv-customer');
+      if([...custSel.options].some(o=>o.value===t.party)) custSel.value = t.party;
+      const product = DB.products.find(p=>p.name===t.product);
+      if(product) document.getElementById('inv-price').value = product.price;
+    }
+  };
+  const csel = document.getElementById('inv-customer');
+  csel.innerHTML = DB.customers.map(c=>`<option value="${c.name}">${c.name}</option>`).join('');
+  document.getElementById('inv-qty').value='';
+  document.getElementById('inv-price').value='85000';
+  openModal('modal-invoice');
+}
+function submitInvoice(){
+  const customer = document.getElementById('inv-customer').value;
+  const qty = parseFloat(document.getElementById('inv-qty').value);
+  const price = parseFloat(document.getElementById('inv-price').value);
+  const ticket = document.getElementById('inv-ticket').value;
+  if(!customer || isNaN(qty) || isNaN(price)){ toast('Please complete all fields.'); return; }
+  const inv = {id:nextInvoice(), date:todayStr(), customer, ticket:ticket||null, qty, price, amount:Math.round(qty*price), status:'Sent'};
+  DB.invoices.push(inv); saveDB();
+  toast('Invoice '+inv.id+' generated.');
+  closeModal('modal-invoice'); renderAll();
+}
+function viewInvoice(id){
+  const i = DB.invoices.find(x=>x.id===id);
+  document.getElementById('invoice-view-body').innerHTML = `
+    <div class="invoice-sheet">
+      <div class="inv-head">
+        <div><h2>Invoice</h2><div class="muted">${DB.settings.company}<br>${DB.settings.location}</div></div>
+        <div class="right"><div class="mono" style="font-size:18px;font-weight:700;">${i.id}</div><div class="muted">${i.date}</div></div>
+      </div>
+      <div style="margin-bottom:10px;"><span class="muted">Billed To:</span> <b>${i.customer}</b>${i.ticket?` &nbsp;·&nbsp; <span class="muted">Weighbridge Ref:</span> <span class="mono">${i.ticket}</span>`:''}</div>
+      <table>
+        <thead><tr><th>Description</th><th class="right">Qty (t)</th><th class="right">Unit Price</th><th class="right">Amount</th></tr></thead>
+        <tbody><tr><td>Cement supply — dispatched via weighbridge</td><td class="right mono">${fmtQty(i.qty)}</td><td class="right mono">${fmtMoney(i.price)}</td><td class="right mono">${fmtMoney(i.amount)}</td></tr></tbody>
+      </table>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px;gap:20px;align-items:center;">
+        <span>Status: ${statusTag(i.status)}</span>
+        <span class="invoice-total">Total: ${fmtMoney(i.amount)}</span>
+      </div>
+    </div>`;
+  openModal('modal-invoice-view');
+}
+
+/* =========================================================
+   SETTINGS
+========================================================= */
+function saveSettings(){
+  DB.settings.company = document.getElementById('set-company').value;
+  DB.settings.location = document.getElementById('set-location').value;
+  DB.settings.capacity = document.getElementById('set-capacity').value;
+  saveDB(); toast('Settings saved.');
+}
+function resetAllData(){
+  if(!confirm('This will erase all locally stored data. Continue?')) return;
+  localStorage.removeItem(STORE_KEY);
+  DB = seedData(); DB.staff=[]; DB.weighments=[]; DB.products=[]; DB.movements=[]; DB.attendance=[]; DB.leave=[]; DB.payroll=[]; DB.customers=[]; DB.invoices=[];
+  saveDB(); toast('All data cleared.'); renderAll();
+}
+function reseedDemo(){
+  DB = seedData(); saveDB(); toast('Demo data restored.'); renderAll();
+  document.getElementById('set-company').value = DB.settings.company;
+  document.getElementById('set-location').value = DB.settings.location;
+  document.getElementById('set-capacity').value = DB.settings.capacity;
+}
+
+/* =========================================================
+   MASTER RENDER
+========================================================= */
+function renderAll(){
+  renderDashboard();
+  renderWeighbridge();
+  renderInventory();
+  renderStaff();
+  renderBilling();
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+loadDB();
+document.getElementById('set-company').value = DB.settings.company;
+document.getElementById('set-location').value = DB.settings.location;
+document.getElementById('set-capacity').value = DB.settings.capacity;
+renderAll();
+</script>
+</body>
+</html>
